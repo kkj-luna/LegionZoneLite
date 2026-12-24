@@ -1,0 +1,27 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Local design drafts and maintainer handoff (not runtime assets)
+/A-Cockpit.png
+/B-Fluent.png
+/AGENTS.md
+
+# Local settings, diagnostics and release archives
+/profiles.json
+/profiles.json.tmp
+/theme.txt
+/auto-panel.txt
+*.log
+*.suo
+*.userosscache
+*.sln.docstates
+*.zip
+*.7z
+*.pdb
+*.exe
+*.dll
+.env
+.env.*
+!.env.example
