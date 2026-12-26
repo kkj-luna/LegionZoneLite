@@ -1,29 +1,34 @@
+# .NET build output, local build scripts and generated previews
 bin/
 obj/
+
+# Local IDE and agent workspaces
 .vs/
-/.zcode/
-*.user
-
-# Local design drafts and maintainer handoff (not runtime assets)
-/A-Cockpit.png
-/B-Fluent.png
+.zcode/
 /AGENTS.md
-
-# Local settings, diagnostics and release archives
-/profiles.json
-/profiles.json.tmp
-/theme.txt
-/fluent-color.txt
-/auto-panel.txt
-*.log
+*.user
 *.suo
 *.userosscache
 *.sln.docstates
+
+# Local design drafts, including copies moved under docs/
+A-Cockpit.png
+B-Fluent.png
+
+# Local settings and profile exports
+profiles.json
+profiles.json.tmp
+theme.txt
+fluent-color.txt
+auto-panel.txt
+.env
+.env.*
+!.env.example
+
+# Diagnostics and packaged binaries
+*.log
 *.zip
 *.7z
 *.pdb
 *.exe
 *.dll
-.env
-.env.*
-!.env.example
