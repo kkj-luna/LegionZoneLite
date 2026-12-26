@@ -1,0 +1,57 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace LegionZoneLite;
+internal sealed partial class MainWindow
+{
+    internal static void CheckGallery(){
+        AppSettings.UseTemporaryDirectory();
+        var test=new MainWindow{initialized=true};
+        foreach(bool enabled in new[]{true,false}){
+            AppSettings.SaveTheme(enabled);
+            AppSettings.SaveAutoPanel(!enabled);
+            if(AppSettings.LoadTheme()!=enabled||AppSettings.LoadAutoPanel()==enabled)throw new InvalidOperationException("本地偏好回读");
+        }
+        foreach(int id in Firmware.Parameters.Keys){
+            test.ranges[id]=new Firmware.Range(10,[10,20]);test.machine.Bios.ExtremeDefaults[id]=20;
+        }
+        test.Defaults();test.SaveProfile("本地静音");test.draft[Firmware.Parameters.Keys.First()]=20;test.SaveProfile("超能模式");
+        if(!test.Choices().Select(c=>c.Type).SequenceEqual(new[]{Kind.Default,Kind.Boost,Kind.Local,Kind.Local}))throw new InvalidOperationException("方案类型");
+        test.Select(false);test.SetFluentDark(true);test.Select(true);test.Select(false);
+        if(!AppSettings.LoadFluentDark()||AppSettings.LoadTheme())throw new InvalidOperationException("简约深色未保留");
+        test.SetFluentDark(false);
+        if(AppSettings.LoadFluentDark())throw new InvalidOperationException("简约浅色未保留");
+        foreach(var (style,night) in new[]{(true,false),(false,false),(false,true)})foreach(int tab in new[]{0,1,2,3}){
+            test.fluentDark=night;
+            test.dark=style;test.page=tab;test.Render();var root=(FrameworkElement)test.Content;
+            root.Measure(new Size(920,640));root.Arrange(new Rect(0,0,920,640));root.UpdateLayout();
+            var buttons=Descendants(root).OfType<Button>().ToArray();
+            if((style&&tab==1)||(!style&&tab==0)){
+                var pad=buttons.Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="触摸板");
+                foreach(var (raw,expected) in new (int?,string)[]{(0,"已开启"),(1,"已关闭"),(null,"不可用")}){
+                    test.live.Settings[Firmware.Pad]=raw;
+                    foreach(var update in test.updates)update();
+                    if(pad.IsEnabled!=raw.HasValue||System.Windows.Automation.AutomationProperties.GetItemStatus(pad)!=expected)throw new InvalidOperationException("触摸板状态映射");
+                }
+            }
+            if(tab==2&&buttons.Count(b=>b.Content as string=="应用")!=4)throw new InvalidOperationException("应用卡片");
+            if(tab==0&&!buttons.Any(b=>b.Tag is 255||b.Content as string=="自定义  ▾"))throw new InvalidOperationException("选择入口");
+            if(tab==0){
+                if(buttons.Any(b=>b.Tag is Firmware.Extreme||b.Content as string=="超能"))throw new InvalidOperationException("超能不应占用独立入口");
+                test.previewMode=Firmware.Extreme;test.RepaintMode();
+                var custom=buttons.Single(b=>b.Tag is 255||b.Content as string=="自定义  ▾");
+                if(!custom.IsEnabled||(style?custom.Foreground!=ModeColor(255):custom.Background!=test.accent))throw new InvalidOperationException("超能未归入自定义");
+                test.previewMode=null;test.RepaintMode();
+            }
+            if(tab==3&&!Descendants(root).OfType<TextBlock>().Any(t=>t.Text=="LgionZone拯救者风格"))throw new InvalidOperationException("主题说明");
+        }
+        test.LoadProfile("超能模式");if(test.draft[Firmware.Parameters.Keys.First()]!=20)throw new InvalidOperationException("同名方案");
+        File.Delete(AppSettings.AppearanceFile);
+        File.Delete(AppSettings.ThemeFile);
+        File.Delete(AppSettings.PanelPreference);
+        File.Delete(AppSettings.ProfileFile);
+        test.machine.Dispose();
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案与应用卡片检查通过（模拟数据）");
+    }
+}

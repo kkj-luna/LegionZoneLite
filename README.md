@@ -11,7 +11,7 @@
 - **设备控制**：显卡模式、充电策略、触摸板、Windows 电源模式等，按设备能力开放。
 - **本地方案**：按固件提供的可选档位调整 CPU / GPU 参数。保存方案与应用到硬件是两个独立操作。
 - **风扇曲线**：支持拖动节点并保存本地预览，**尚不支持将自定义曲线写入风扇控制器**。全速风扇是独立开关。
-- **界面主题**：暗黑电竞、现代简约。
+- **界面主题**：暗黑电竞、现代简约。现代简约可在右上角或主题设置中切换浅色和深色，并记住上次选择。
 
 ## 从源码运行
 
@@ -40,9 +40,15 @@ dotnet .\bin\Release\LegionZoneLite.dll --preview-modes .\obj\preview
 | 路径 | 内容 |
 | --- | --- |
 | `LegionZoneLite.csproj` | 项目入口，保留在根目录，方便直接构建 |
-| `src/UI/` | 主窗口、主题、性能模式、设备控制、方案管理与风扇曲线 |
-| `src/Hardware/` | 联想固件接口、设备信息、Windows 电源和内屏刷新率 |
-| `src/Monitoring/` | 资源采样、CPU 频率、Fn+Q 事件与后台回读 |
+| `src/App/` | `Program.cs`：启动窗口或分发命令行检查与预览参数 |
+| `src/UI/` | 窗口与采样调度（`MainWindow.cs`）、导航（`Navigation.cs`）、Fn+Q 状态同步（`Realtime.cs`）、写入确认（`HardwareChanges.cs`） |
+| `src/UI/Dashboard/`、`src/UI/Devices/` | 两套主题的首页、设备信息和内屏设置 |
+| `src/UI/Tuning/` | 方案列表、参数编辑和风扇曲线预览 |
+| `src/UI/Themes/`、`src/UI/Components/` | 主题设置、配色及跨页面共享的控件和模式入口 |
+| `src/Hardware/` | 硬件快照、联想固件与充电接口、NVIDIA、Windows 电源和内屏控制 |
+| `src/Monitoring/` | 系统资源采集、历史数据和 CPU 频率估算 |
+| `src/Storage/` | 主题与内屏偏好（`AppSettings.cs`）、本地方案读写（`ProfileStore.cs`） |
+| `src/Diagnostics/` | 离线界面检查、只读硬件自检和预览导出 |
 
 ## 许可证
 

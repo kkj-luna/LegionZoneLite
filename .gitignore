@@ -1,6 +1,7 @@
 bin/
 obj/
 .vs/
+/.zcode/
 *.user
 
 # Local design drafts and maintainer handoff (not runtime assets)
@@ -12,6 +13,7 @@ obj/
 /profiles.json
 /profiles.json.tmp
 /theme.txt
+/fluent-color.txt
 /auto-panel.txt
 *.log
 *.suo

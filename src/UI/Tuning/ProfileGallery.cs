@@ -12,13 +12,17 @@ internal sealed partial class MainWindow
     List<Choice> Choices(){
         var list=new List<Choice>{new(Kind.Default,"默认自定义")};
         if(initialized&&machine.Bios.ExtremeDefaults.Count>0)list.Add(new(Kind.Boost,"超能模式"));
-        foreach(var name in Profiles().Keys)list.Add(new(Kind.Local,name));
+        foreach(var name in ProfileStore.Load().Keys)list.Add(new(Kind.Local,name));
         return list;
     }
     void ShowChoices(Button anchor){
         var menu=new ContextMenu{PlacementTarget=anchor,Placement=PlacementMode.Bottom,MinWidth=228,Background=panel,Foreground=ink,BorderBrush=edge};
+        if(!dark){
+            menu.Resources[SystemColors.MenuBrushKey]=panel;menu.Resources[SystemColors.MenuTextBrushKey]=ink;
+            menu.Resources[SystemColors.HighlightBrushKey]=track;menu.Resources[SystemColors.HighlightTextBrushKey]=ink;
+        }
         void Add(string text,Action click,bool active=false){
-            var item=new MenuItem{IsChecked=active,Header=text,Padding=new Thickness(12,8,12,8),FontSize=15};
+            var item=new MenuItem{IsChecked=active,Foreground=ink,Header=text,Padding=new Thickness(12,8,12,8),FontSize=15};
             item.Click+=(_,_)=>click();menu.Items.Add(item);
         }
         try{
@@ -59,6 +63,21 @@ internal sealed partial class MainWindow
             foreach(var item in choices){
                 bool extreme=item.Type==Kind.Boost,create=item.Type==Kind.Create,local=item.Type==Kind.Local;
                 void Open(){if(extreme){extremeDetails=true;Render();}else OpenProfile(local?item.Label:null,!create&&!local);}
+                if(!dark){
+                    var icon=Symbol(create?"\uE710":extreme?"\uE945":local?"\uE70F":"\uE9E9",20,accent);
+                    var labelText=T(create?"新建方案":extreme?"官方推荐":local?"我的方案":"固件预设",13,muted);
+                    if(extreme){
+                        void SyncLabel()=>labelText.Text=Displayed(Mode)==Extreme?"正在使用":"官方推荐";
+                        modeUpdates.Add(SyncLabel);updates.Add(SyncLabel);
+                    }
+                    var titleText=T(item.Label,17,ink,true);titleText.ToolTip=item.Label;
+                    var header=Row((32,icon),(-1,labelText));
+                    if(local)header=Row((-1,header),(60,Btn("删除",()=>RemoveProfile(item.Label))));
+                    header.Height=40;
+                    FrameworkElement actions=create?Btn("新建",Open,true):Row((-1,Btn(extreme?"查看":local?"编辑":"从预设创建",Open)),(-1,Btn("应用",()=>_=ApplyChoice(item),true)));
+                    var card=Card(Stack(header,Gap(titleText,10),Gap(actions,20)),14);
+                    card.Width=276;card.IsEnabled=extreme||ranges.Count>0;cards.Children.Add(card);continue;
+                }
                 var cover=Btn("",Open);cover.Margin=new Thickness(0);cover.Height=create?332:288;
                 cover.Background=CoverArt(item.Type,++number);
                 var caption=T(item.Label,extreme?24:17,Brushes.White,true);caption.ToolTip=item.Label;

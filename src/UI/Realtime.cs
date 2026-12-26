@@ -154,25 +154,6 @@ internal sealed partial class MainWindow
         }catch(Exception ex){Title="Legion Zone Lite · 状态读取失败："+ex.GetType().Name;}
         finally{readingKeys=false;}
     }
-    // Offline regression: hold the same gate as the firmware for three seconds.
-    // The dispatcher must still accept successive signals and remain interactive.
-    void CheckSlowMode(){
-        changing=false;initialized=true;
-        using var acquired=new ManualResetEventSlim();
-        var worker=Task.Run(()=>{lock(machine.Gate){acquired.Set();Thread.Sleep(3100);}});
-        acquired.Wait();
-        var frame=new DispatcherFrame();int pulses=0;
-        var pulse=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(50)};
-        pulse.Tick+=(_,_)=>{
-            pulses++;
-            if(pulses==3)ModeSignal("SMART_FAN_MODE",Stopwatch.GetTimestamp(),1);
-            if(pulses==8)ModeSignal("THERMAL_MODE",Stopwatch.GetTimestamp(),2);
-            if(worker.IsCompleted)frame.Continue=false;
-        };
-        pulse.Start();ConfirmMode();Dispatcher.PushFrame(frame);pulse.Stop();verifyMode.Stop();
-        if(pulses<30||Displayed(Mode)!=2)throw new InvalidOperationException("慢回读阻塞界面");
-        Console.WriteLine($"模拟 3.1 秒硬件锁：UI 心跳 {pulses} 次，最新事件已显示");
-    }
     void PresentKeys(){
         var next=machine.View;
         if(ReferenceEquals(live,next))return;

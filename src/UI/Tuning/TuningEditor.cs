@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -9,17 +8,14 @@ using static LegionZoneLite.Firmware;
 namespace LegionZoneLite;
 internal sealed partial class MainWindow
 {
+    readonly Dictionary<int,int> draft=[];
+    readonly Dictionary<int,Firmware.Range> ranges=[];
     bool editing,dirty;
     string? original;
     string profileName="";
-    static void Store(Dictionary<string,Dictionary<int,int>> profiles){
-        Directory.CreateDirectory(Path.GetDirectoryName(ProfileFile)!);
-        File.WriteAllText(ProfileFile+".tmp",JsonSerializer.Serialize(profiles));
-        File.Move(ProfileFile+".tmp",ProfileFile,true);
-    }
     void SaveProfile(string name){
         if(name.Length==0 || (name.Length>14 && name!=original))throw new InvalidDataException("请填写 1–14 个字符的模式名称。");
-        var profiles=Profiles();
+        var profiles=ProfileStore.Load();
         if(name!=original && profiles.ContainsKey(name))throw new InvalidDataException("已有同名模式，请换一个名称。");
         if(original!=null&&!profiles.Remove(original))throw new InvalidDataException("原方案已不存在，请返回模式列表。");
         profiles[name]=new(draft);
@@ -27,10 +23,10 @@ internal sealed partial class MainWindow
         if(fanDraft!=null)for(int i=0;i<fanDraft.Count;i++){
             int delta=fanDraft.Offset(i);if(delta!=0)profiles[name][-1000-i]=delta;
         }
-        Store(profiles);
+        ProfileStore.Save(profiles);
     }
     void LoadProfile(string name){
-        if(!Profiles().TryGetValue(name,out var edits)||edits==null)throw new InvalidDataException("未找到方案。");
+        if(!ProfileStore.Load().TryGetValue(name,out var edits)||edits==null)throw new InvalidDataException("未找到方案。");
         var curve=NewCurve();
         if(curve!=null)curve.Restore(edits);
         if(edits.Count!=ranges.Count||edits.Any(k=>!ranges.TryGetValue(k.Key,out var r)||!r.Choices.Contains(k.Value)))throw new InvalidDataException("没有找到配置，或配置与当前固件不兼容。");
@@ -44,14 +40,14 @@ internal sealed partial class MainWindow
     void OpenProfile(string? name,bool preset=false){
         try{
             if(name!=null)LoadProfile(name);else Defaults();
-            var profiles=Profiles();int n=1;while(profiles.ContainsKey($"自定义 {n}"))n++;
+            var profiles=ProfileStore.Load();int n=1;while(profiles.ContainsKey($"自定义 {n}"))n++;
             profileName=name??(preset&&!profiles.ContainsKey("默认自定义")?"默认自定义":$"自定义 {n}");
             original=name;editing=true;dirty=false;Render();
         }catch(Exception ex){MessageBox.Show(this,ex.Message,"无法打开方案");}
     }
     void RemoveProfile(string name){
         if(!Confirm($"删除本地方案「{name}」？不会改变当前硬件设置。"))return;
-        try{var profiles=Profiles();profiles.Remove(name);Store(profiles);Render();}
+        try{var profiles=ProfileStore.Load();profiles.Remove(name);ProfileStore.Save(profiles);Render();}
         catch(Exception ex){MessageBox.Show(this,ex.Message,"未能删除");}
     }
     bool extremeDetails;
@@ -147,7 +143,7 @@ internal sealed partial class MainWindow
             try{SaveProfile(profileName.Trim());Back();}catch(Exception ex){MessageBox.Show(this,ex.Message,"保存失败");}
         },true);
         Pin(Row((198,Btn("恢复预设模式参数",()=>{if(Confirm("将 CPU、GPU 和风扇预览恢复为固件预设？")){Defaults();dirty=true;Render();}})),(-1,Live(()=>apply.IsEnabled?"   保存仅写入本地，应用前会确认差异。":"   应用需管理员权限、接电并切到自定义模式。",true)),(145,apply),(122,save)),Dock.Bottom);
-        var box=new TextBox{Text=profileName,MaxLength=Math.Max(14,original?.Length??0),Foreground=ink,Background=track,BorderBrush=edge,Padding=new Thickness(12,8,12,8),FontSize=17,VerticalContentAlignment=VerticalAlignment.Center};
+        var box=new TextBox{Text=profileName,CaretBrush=ink,MaxLength=Math.Max(14,original?.Length??0),Foreground=ink,Background=track,BorderBrush=edge,Padding=new Thickness(12,8,12,8),FontSize=17,VerticalContentAlignment=VerticalAlignment.Center};
         var count=T("",14,muted);void Count()=>count.Text=$"   {box.Text.Length} / {box.MaxLength}";Count();
         box.TextChanged+=(_,_)=>{profileName=box.Text;dirty=true;Count();};
         var body=Stack(Section("模式名称",Row((-2,box),(90,count),(-1,T("CPU / GPU  ·  本地方案",14,muted)))),Section("CPU",Group(1)),Section("GPU",Stack(T("    GPU 超频与核心 / 显存偏移尚未验证，暂不开放。",14,muted),Group(2))),

@@ -9,6 +9,7 @@ namespace LegionZoneLite;
 internal sealed partial class MainWindow
 {
     UIElement SwitchCard(string label,Button control,Func<bool?> read,Func<string> description){
+        if(!dark)return FluentSwitch(label,control,read,description);
         var silver=new LinearGradientBrush(Color.FromRgb(143,149,155),Color.FromRgb(231,241,247),90);
         var graphite=Hex("212933");var dim=Hex("606A74");
         var thumb=new Border{Width=15,Height=15,CornerRadius=new CornerRadius(4)};
