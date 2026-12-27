@@ -17,18 +17,22 @@ internal sealed partial class MainWindow
         if(name.Length==0 || (name.Length>14 && name!=original))throw new InvalidDataException("请填写 1–14 个字符的模式名称。");
         var profiles=ProfileStore.Load();
         if(name!=original && profiles.ContainsKey(name))throw new InvalidDataException("已有同名模式，请换一个名称。");
-        if(original!=null&&!profiles.Remove(original))throw new InvalidDataException("原方案已不存在，请返回模式列表。");
+        Dictionary<int,int>? saved=null;
+        if(original!=null&&(!profiles.TryGetValue(original,out saved)||!profiles.Remove(original)))throw new InvalidDataException("原方案已不存在，请返回模式列表。");
         profiles[name]=new(draft);
         // Negative keys are local preview offsets only. Never pass them to Firmware.Apply.
         if(fanDraft!=null)for(int i=0;i<fanDraft.Count;i++){
             int delta=fanDraft.Offset(i);if(delta!=0)profiles[name][-1000-i]=delta;
         }
+        // Without a usable fan table the offsets cannot be edited, so keep the stored ones.
+        else if(saved!=null)foreach(var (key,delta) in saved)if(key<0)profiles[name][key]=delta;
         ProfileStore.Save(profiles);
     }
     void LoadProfile(string name){
         if(!ProfileStore.Load().TryGetValue(name,out var edits)||edits==null)throw new InvalidDataException("未找到方案。");
         var curve=NewCurve();
-        if(curve!=null)curve.Restore(edits);
+        // Fan offsets are preview only. With no usable fan table, drop them instead of rejecting the CPU / GPU values.
+        if(curve!=null)curve.Restore(edits);else foreach(int key in edits.Keys.Where(k=>k<0).ToArray())edits.Remove(key);
         if(edits.Count!=ranges.Count||edits.Any(k=>!ranges.TryGetValue(k.Key,out var r)||!r.Choices.Contains(k.Value)))throw new InvalidDataException("没有找到配置，或配置与当前固件不兼容。");
         fanDraft=curve;
         foreach(var pair in edits)draft[pair.Key]=pair.Value;

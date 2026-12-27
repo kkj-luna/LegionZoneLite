@@ -49,12 +49,16 @@ internal sealed partial class MainWindow
             if(tab==3&&!Descendants(root).OfType<TextBlock>().Any(t=>t.Text=="LgionZone拯救者风格"))throw new InvalidOperationException("主题说明");
         }
         test.LoadProfile("超能模式");if(test.draft[Firmware.Parameters.Keys.First()]!=20)throw new InvalidOperationException("同名方案");
+        // No fan table exists in this process: stored fan offsets must neither block loading nor be lost on save.
+        var store=ProfileStore.Load();store["无风扇表"]=new(test.draft){[-1000]=300};ProfileStore.Save(store);
+        test.LoadProfile("无风扇表");test.original="无风扇表";test.SaveProfile("无风扇表");
+        if(test.draft.Count!=test.ranges.Count||!ProfileStore.Load()["无风扇表"].TryGetValue(-1000,out int kept)||kept!=300)throw new InvalidOperationException("无风扇表时的方案加载与保存");
         File.Delete(AppSettings.AppearanceFile);
         File.Delete(AppSettings.ThemeFile);
         File.Delete(AppSettings.PanelPreference);
         File.Delete(AppSettings.ProfileFile);
         test.machine.Dispose();
         if(Firmware.Rows(new NullRows([null,"a",null,"b"]),"LENOVO_NONE").Count!=2||Firmware.Rows(new NullRows(null),"LENOVO_NONE").Count!=0||Firmware.Rows(new NullRows([]),"LENOVO_NONE").Count!=0)throw new InvalidOperationException("WMI 空行过滤");
-        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片与 WMI 空行过滤检查通过（模拟数据）");
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤与无风扇表方案检查通过（模拟数据）");
     }
 }
