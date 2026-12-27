@@ -4,6 +4,7 @@ namespace LegionZoneLite;
 internal static class AppSettings
 {
     static string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LegionZoneLite");
+    internal static string Folder=>folder;
     internal static string ThemeFile=>Path.Combine(folder,"theme.txt");
     internal static string ProfileFile=>Path.Combine(folder,"profiles.json");
     internal static string PanelPreference=>Path.Combine(folder,"auto-panel.txt");

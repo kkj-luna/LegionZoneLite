@@ -74,6 +74,8 @@ internal sealed partial class MainWindow
         // Repeated identical failures are recorded once; a different one is appended.
         Faults.Add("测试",new InvalidOperationException("first"));Faults.Add("测试",new InvalidOperationException("first"));Faults.Add("测试",new InvalidOperationException("second"));
         if(Faults.Report().Split("first").Length!=2||Faults.Report().Split("second").Length!=2)throw new InvalidOperationException("后台错误记录");
-        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案、内屏档位识别、标题栏提示、长期功耗校验与后台错误记录检查通过（模拟数据）");
+        ErrorLog.Write(new InvalidOperationException("log check"),true);
+        if(!File.Exists(ErrorLog.Path)||!File.ReadAllText(ErrorLog.Path).Contains("log check"))throw new InvalidOperationException("错误日志");
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案、内屏档位识别、标题栏提示、长期功耗校验、后台错误记录与错误日志检查通过（模拟数据）");
     }
 }

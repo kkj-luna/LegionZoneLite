@@ -37,7 +37,7 @@ dotnet .\bin\Release\LegionZoneLite.dll --check-gallery
 dotnet .\bin\Release\LegionZoneLite.dll --preview-modes .\obj\preview
 ```
 
-配置保存在 `%LOCALAPPDATA%\LegionZoneLite\`。本项目使用 C# 和原生 WPF；源码仓库不包含编译产物、个人方案或本机调试脚本。
+配置保存在 `%LOCALAPPDATA%\LegionZoneLite\`，未处理的异常会记录到同一目录下的 `error.log`。本项目使用 C# 和原生 WPF；源码仓库不包含编译产物、个人方案或本机调试脚本。
 
 ## 目录结构
 
