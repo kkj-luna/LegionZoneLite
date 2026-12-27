@@ -45,6 +45,12 @@ internal sealed partial class MainWindow
                 var custom=buttons.Single(b=>b.Tag is 255||b.Content as string=="自定义  ▾");
                 if(!custom.IsEnabled||(style?custom.Foreground!=ModeColor(255):custom.Background!=test.accent))throw new InvalidOperationException("超能未归入自定义");
                 test.previewMode=null;test.RepaintMode();
+                // dGPU mode swaps with hybrid only (see Firmware.Change); the other targets must not be clickable.
+                foreach(var (raw,text,on) in new (int,string,bool)[]{(3,"集显",false),(3,"智能",false),(3,"混合",true),(1,"独显",false),(2,"独显",false),(1,"混合",true),(0,"独显",true),(0,"集显",true)}){
+                    test.live.Settings[Firmware.Display]=raw;foreach(var update in test.updates)update();
+                    if(buttons.Single(b=>b.Content as string==text).IsEnabled!=on)throw new InvalidOperationException("显卡模式可达性 "+raw+" "+text);
+                }
+                test.live.Settings.Remove(Firmware.Display);foreach(var update in test.updates)update();
             }
             if(tab==3&&!Descendants(root).OfType<TextBlock>().Any(t=>t.Text=="LgionZone拯救者风格"))throw new InvalidOperationException("主题说明");
         }

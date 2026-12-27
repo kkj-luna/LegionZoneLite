@@ -45,7 +45,8 @@ internal sealed partial class MainWindow
         }
         int start=updates.Count;
         var line=new UniformGrid{Columns=options.Length};
-        var state=Live(()=>key==Mode&&Displayed(key)==Extreme?"自定义 · 超能模式":options.FirstOrDefault(o=>o.Id==Displayed(key)).Text??live.Reasons.GetValueOrDefault(key,"—"));
+        // Firmware.Change only lets dGPU mode swap with hybrid mode. Say so up front instead of failing after confirmation.
+        var state=Live(()=>(key==Mode&&Displayed(key)==Extreme?"自定义 · 超能模式":options.FirstOrDefault(o=>o.Id==Displayed(key)).Text??live.Reasons.GetValueOrDefault(key,"—"))+(key==Display&&Displayed(key) is 1 or 2 or 3?"  ·  切换需经过混合模式":""));
         foreach(var option in options){
             bool picker=key==Mode&&option.Id==255;
             var activeFill=dark&&key!=Mode?Hex("35455F"):accent;
@@ -65,7 +66,7 @@ internal sealed partial class MainWindow
             updates.Add(()=>{
                 var current=Displayed(key);
                 bool selected=current==option.Id||picker&&current==Extreme;
-                button.IsEnabled=current.HasValue && !selected && (options.Any(o=>o.Id==current)||key==Mode&&current==Extreme) && (key!=FullFan ||live.Settings.GetValueOrDefault(Mode)==255);
+                button.IsEnabled=current.HasValue && !selected && (options.Any(o=>o.Id==current)||key==Mode&&current==Extreme) && (key!=FullFan ||live.Settings.GetValueOrDefault(Mode)==255) && (key!=Display||current==0||option.Id==0);
                 if(picker||dark&&selected)button.IsEnabled=true;
                 if(paint!=null)paint(selected);else{
                     button.Background=selected?activeFill:track;button.Foreground=selected?onAccent:dark?muted:ink;
