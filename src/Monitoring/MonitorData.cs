@@ -22,7 +22,13 @@ internal sealed class MonitorData
     int sample;
     dynamic? wmi;
 
-    public double? Gpu()
+    double? gpu;long gpuRead;
+    // GPUEngine is a heavyweight perf query. Reuse the last value instead of running it on every sample.
+    public double? Gpu(){
+        if(Environment.TickCount64-gpuRead<1000)return gpu;
+        gpuRead=Environment.TickCount64;return gpu=ReadGpu();
+    }
+    double? ReadGpu()
     {
 
         try {
