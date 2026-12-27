@@ -5,6 +5,8 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>src/App/app.manifest</ApplicationManifest>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <Product>LegionZoneLite</Product>
+    <Description>面向联想拯救者笔记本的非官方轻量控制台</Description>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

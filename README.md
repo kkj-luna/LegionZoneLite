@@ -24,6 +24,10 @@ dotnet build .\LegionZoneLite.csproj -c Release
 
 部分联想接口需要管理员权限，因此直接启动 `LegionZoneLite.exe` 时会请求管理员权限。如果 Windows 显示用户账户控制（UAC）提示，取消授权将不会启动程序。调校前请保存工作、接入合适的电源适配器，并核对确认框中的参数。更改功耗限制可能增加发热、噪声或导致不稳定。请勿同时使用多个工具写入同一硬件设置。
 
+## 运行已构建的程序
+
+`dotnet build` 的产物和 CI 自动构建生成的文件**不自带运行时**，目标电脑需要已安装 **.NET 10 桌面运行时（Desktop Runtime，x64）**。没有安装时双击 `LegionZoneLite.exe`，Windows 会提示需要安装 .NET。可从 [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0) 下载 “.NET Desktop Runtime 10.0”（x64）。已安装 .NET 10 SDK 的电脑无需另行安装。
+
 ## 离线界面检查
 
 使用模拟数据检查方案列表、主题和模式渲染，不用于验证真实硬件写入：
