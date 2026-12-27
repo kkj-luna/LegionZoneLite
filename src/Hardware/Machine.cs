@@ -38,6 +38,7 @@ internal sealed class Machine : IDisposable
     internal sealed record DeviceDetails(string Serial="",string Graphics="",string Screen="",string Memory="",string Drives="",string Board="",string Network="",string Audio="",string Battery="");
     public DeviceDetails Details {get;private set;}=new();
     void Inventory(){
+        string batteryName="";
         try{
             dynamic w=Connect(@"root\cimv2");
             var graphics=new List<string>();var screens=new List<string>();
@@ -59,9 +60,12 @@ internal sealed class Machine : IDisposable
             string network=Query((object)w,"Win32_NetworkAdapter WHERE PhysicalAdapter=True",r=>$"{r.Properties_.Item("Name").Value}");
             string audio=Query((object)w,"Win32_SoundDevice",r=>$"{r.Properties_.Item("Name").Value}");
             string serial=Query((object)w,"Win32_BIOS",r=>$"{r.Properties_.Item("SerialNumber").Value}").Trim();
-            string batteryName=Query((object)w,"Win32_Battery",r=>$"{r.Properties_.Item("Name").Value}");
+            batteryName=Query((object)w,"Win32_Battery",r=>$"{r.Properties_.Item("Name").Value}");
             Details=new(serial,string.Join("、",graphics),string.Join("、",screens.Distinct()),ram,drives,board,network,audio,batteryName);
             hardware=$"显卡与显示  ·  {cards}\n内存  ·  {ram}\n磁盘  ·  {drives}\n主板  ·  {board}    BIOS  ·  {bios}\n网卡  ·  {network}\n音频  ·  {audio}";
+        }catch(Exception e){hardware="设备详情不可用："+e.Message;Faults.Add("设备清单",e);}
+        // Keep what root\cimv2 produced when root\wmi is unavailable.
+        try{
             dynamic root=Connect(@"root\wmi");
             string design=Query((object)root,"BatteryStaticData",r=>$"{r.Properties_.Item("DesignedCapacity").Value/1000d:F1} Wh");
             string full=Query((object)root,"BatteryFullChargedCapacity",r=>$"{r.Properties_.Item("FullChargedCapacity").Value/1000d:F1} Wh");
@@ -74,7 +78,7 @@ internal sealed class Machine : IDisposable
                     var rpm=((Array)r.Properties_.Item("FanTable_Data").Value).Cast<object>();
                     int Field(string key){try{return Convert.ToInt32(r.Properties_.Item(key).Value??-1);}catch{return -1;}}
                     int count=Field("FanTable_Len");
-                    var points=temp.Zip(rpm,(a,b)=>(Temp:Convert.ToInt32(a),Rpm:Convert.ToInt32(b))).Take(count).ToArray();
+                    var points=temp.Zip(rpm,(a,b)=>(Temp:Convert.ToInt32(a),Rpm:Convert.ToInt32(b))).Take(Math.Max(0,count)).ToArray();
                     if(!extreme&&sensor==1){CpuSensorTemps=points.Select(p=>p.Temp).ToArray();return "";}
                     if(count>=2&&count==Field("SensorTable_Len")&&points.Length==count&&points.All(p=>p.Temp is >=0 and <=125 && p.Rpm is >=0 and <=12000))
                         (extreme?ExtremeFans:FanTables).Add(new($"风扇 {Field("Fan_Id")}  ·  传感器 {sensor}",points,Field("CurrentFanMinSpeed"),Field("CurrentFanMaxSpeed"),Field("FanSpeedStep"),Field("StartOnlyUpwardAdjustNumber"),Field("EndOnlyUpwardAdjustNumber")));
@@ -86,7 +90,7 @@ internal sealed class Machine : IDisposable
             FanTables.Sort((a,b)=>string.CompareOrdinal(a.Name,b.Name));
             if(design!=""||full!="")Details=Details with{Battery=string.Join("\n",new[]{batteryName,design!=""?"设计容量 "+design:"",full!=""?"满充容量 "+full:""}.Where(v=>v.Length>0))};
             if(design!=""||full!="")hardware+=$"\n电池  ·  设计容量 {design}    满充容量 {full}";
-        }catch(Exception e){hardware="设备详情不可用："+e.Message;Faults.Add("设备清单",e);}
+        }catch(Exception e){hardware+="\n电池与风扇表不可用："+e.Message;Faults.Add("电池与风扇表",e);}
         status=!Target?"当前机型仅开放监控与 Windows 设置。":!Admin?"联想控制和部分传感器需要右键以管理员身份运行。":"未识别的硬件控制已禁用，可在「我的设备」查看接口诊断。";
         try{if(Target)Bios.Discover();}catch(Exception e){status+="  固件检测："+e.Message;Faults.Add("固件检测",e);}
     }
