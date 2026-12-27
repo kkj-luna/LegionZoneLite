@@ -26,15 +26,22 @@ internal sealed class Firmware
     readonly HashSet<string> supported=[];
     public readonly Dictionary<int,string> Reasons=[];
     public static dynamic Connect(string ns){ dynamic locator=Activator.CreateInstance(Type.GetTypeFromProgID("WbemScripting.SWbemLocator")!)!; return locator.ConnectServer(".",ns); }
+    // Without elevation the Lenovo provider returns a set that yields a null row. Skip nulls instead of binding on them.
+    internal static List<dynamic> Rows(dynamic wmi,string query){
+        var rows=new List<dynamic>();dynamic set=wmi.ExecQuery(query);
+        if(set!=null)foreach(dynamic row in set)if(row!=null)rows.Add(row);
+        return rows;
+    }
     public void Discover(){
+        if(!Target||!Admin)return;
         service=Connect(@"root\wmi");
         var discrete=new Dictionary<int,List<int>>();
-        foreach(dynamic row in service.ExecQuery("SELECT * FROM LENOVO_DISCRETE_DATA")){
+        foreach(dynamic row in Rows(service,"SELECT * FROM LENOVO_DISCRETE_DATA")){
             int id=(int)row.Properties_.Item("IDs").Value;
             if(!discrete.ContainsKey(id))discrete[id]=[];
             discrete[id].Add((int)row.Properties_.Item("Value").Value);
         }
-        foreach(dynamic row in service.ExecQuery("SELECT * FROM LENOVO_CAPABILITY_DATA_01")){
+        foreach(dynamic row in Rows(service,"SELECT * FROM LENOVO_CAPABILITY_DATA_01")){
             int id=(int)row.Properties_.Item("IDs").Value;
             // The third byte identifies the thermal mode. Match known controls only.
             bool extreme=((id>>8)&255)==Extreme;
@@ -49,7 +56,7 @@ internal sealed class Firmware
             int[] choices=discrete.TryGetValue(id,out var values)?values.Where(x=>x>=min&&x<=max).Distinct().Order().ToArray():step>0?Enumerable.Range(min,max-min+1).Where(x=>(x-min)%step==0).ToArray():[];
             if(choices.Contains(def))Limits[id]=new(def,choices);
         }
-        foreach(dynamic row in service.ExecQuery("SELECT * FROM LENOVO_CAPABILITY_DATA_00"))flags[(int)row.Properties_.Item("IDs").Value]=(int)row.Properties_.Item("Capability").Value;
+        foreach(dynamic row in Rows(service,"SELECT * FROM LENOVO_CAPABILITY_DATA_00"))flags[(int)row.Properties_.Item("IDs").Value]=(int)row.Properties_.Item("Capability").Value;
     }
     object? Call(string type,string method,string? result,params (string Name,int Value)[] args){
         if(service==null)throw new InvalidOperationException("未连接联想 WMI");

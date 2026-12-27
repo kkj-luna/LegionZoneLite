@@ -5,6 +5,8 @@ using System.Windows.Controls;
 namespace LegionZoneLite;
 internal sealed partial class MainWindow
 {
+    // Same shape the Lenovo provider returns without elevation: a set that enumerates a null row.
+    internal sealed class NullRows(object?[]? items){public object?[]? ExecQuery(string query)=>items;}
     internal static void CheckGallery(){
         AppSettings.UseTemporaryDirectory();
         var test=new MainWindow{initialized=true};
@@ -52,6 +54,7 @@ internal sealed partial class MainWindow
         File.Delete(AppSettings.PanelPreference);
         File.Delete(AppSettings.ProfileFile);
         test.machine.Dispose();
-        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案与应用卡片检查通过（模拟数据）");
+        if(Firmware.Rows(new NullRows([null,"a",null,"b"]),"LENOVO_NONE").Count!=2||Firmware.Rows(new NullRows(null),"LENOVO_NONE").Count!=0||Firmware.Rows(new NullRows([]),"LENOVO_NONE").Count!=0)throw new InvalidOperationException("WMI 空行过滤");
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片与 WMI 空行过滤检查通过（模拟数据）");
     }
 }

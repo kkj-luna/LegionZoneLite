@@ -19,7 +19,7 @@ internal sealed class Machine : IDisposable
     public volatile Snapshot View=new("—","—","—","正在读取…","—",[],"正在检测设备…");
     static string Query(dynamic w,string cls,Func<dynamic,string> read){
         var list=new List<string>();
-        try{foreach(dynamic row in w.ExecQuery("SELECT * FROM "+cls))list.Add(read(row));}catch(Exception e){Console.Error.WriteLine(e);}
+        try{foreach(dynamic row in Rows((object)w,"SELECT * FROM "+cls))list.Add(read(row));}catch(Exception e){Console.Error.WriteLine(e);}
         return string.Join("、",list.Distinct());
     }
     public sealed record FanTable(string Name,(int Temp,int Rpm)[] Points,int Min,int Max,int Step,int UpStart,int UpEnd){
