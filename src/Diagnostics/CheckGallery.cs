@@ -68,6 +68,9 @@ internal sealed partial class MainWindow
         if(Panel.Pick([48,50,60,75,100,119,120,144,160])!=(60,160)||Panel.Pick([59,60,165])!=(60,165)||Panel.Pick([60,50])!=null||Panel.Pick([60])!=null)throw new InvalidOperationException("内屏档位识别");
         test.Fault("采样失败：测试");test.Recover("模式回读失败");if(test.Title!=MainWindow.BaseTitle+"  ·  采样失败：测试")throw new InvalidOperationException("标题栏提示");
         test.Recover("采样失败");if(test.Title!=MainWindow.BaseTitle)throw new InvalidOperationException("标题栏提示清除");
-        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案、内屏档位识别与标题栏提示检查通过（模拟数据）");
+        // Long-term vs short-term power is judged on the merged values, not only on the keys being edited.
+        var limits=new Dictionary<int,int>{[0x0102FF00]=80,[0x0101FF00]=90};
+        if(!Firmware.Exceeds(new(){{0x0102FF00,100}},limits)||Firmware.Exceeds(new(){{0x0102FF00,85}},limits)||Firmware.Exceeds(new(){{0x0102FF00,95},{0x0101FF00,100}},limits)||Firmware.Exceeds(new(){{0x0102FF00,100}},new(){{0x0102FF00,80}}))throw new InvalidOperationException("长期功耗校验");
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案、内屏档位识别、标题栏提示与长期功耗校验检查通过（模拟数据）");
     }
 }

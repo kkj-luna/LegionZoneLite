@@ -175,17 +175,20 @@ internal sealed class Firmware
         if(TryRead(Mode)!=255)throw new InvalidOperationException("性能模式已变化，请重试。");
         return result;
     }
+    // Long-term limits are checked on the merged result, so a partial edit cannot exceed a short-term value left untouched.
+    internal static bool Exceeds(Dictionary<int,int> edits,Dictionary<int,int> before){
+        bool Over(int sustained,int boost)=>before.ContainsKey(sustained)&&before.ContainsKey(boost)&&(edits.TryGetValue(sustained,out int s)?s:before[sustained])>(edits.TryGetValue(boost,out int b)?b:before[boost]);
+        return Over(0x0102FF00,0x0101FF00)||Over(0x0106FF00,0x0101FF01);
+    }
     public void Apply(Dictionary<int,int> edits,Dictionary<int,int> expected){
         if(edits.Count==0||!Native.Ac()||TryRead(Mode)!=255)throw new InvalidOperationException("仅可在接电且处于自定义模式时应用。");
-        if(edits.TryGetValue(0x0102FF00,out var sustained)&&edits.TryGetValue(0x0101FF00,out var boost)&&sustained>boost ||
-           edits.TryGetValue(0x0106FF00,out sustained)&&edits.TryGetValue(0x0101FF01,out boost)&&sustained>boost)
-            throw new InvalidOperationException("长期功耗不能超过对应短期限制。");
         var before=ReadProfile();
         if(before.Count!=expected.Count||before.Any(p=>!expected.TryGetValue(p.Key,out int v)||v!=p.Value))throw new InvalidOperationException("参数已变化，请重新读取当前值。");
         foreach(var (id,v) in edits){
             if(!Limits.TryGetValue(id,out var range)||!range.Choices.Contains(v)||!before.ContainsKey(id))throw new InvalidOperationException("参数范围或当前值无法确认，已取消。");
 
         }
+        if(Exceeds(edits,before))throw new InvalidOperationException("长期功耗不能超过对应短期限制。");
         var changed=new Stack<int>();
         try{
             foreach(var (id,v) in edits){
