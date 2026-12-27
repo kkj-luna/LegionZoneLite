@@ -16,7 +16,7 @@ internal sealed partial class MainWindow : Window
     bool dark,busy;
     int page;
     internal MainWindow(){
-        Title="Legion Zone Lite · R2";Width=1280;Height=840;MinWidth=920;MinHeight=640;
+        Title=BaseTitle;Width=1280;Height=840;MinWidth=920;MinHeight=640;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         FontFamily=new FontFamily("Segoe UI, Microsoft YaHei UI");UseLayoutRounding=true;
         dark=AppSettings.LoadTheme();fluentDark=AppSettings.LoadFluentDark();
@@ -39,8 +39,8 @@ internal sealed partial class MainWindow : Window
                 if(page is 0 or 1 or 2)Render();
             }
             info=new MonitorData{Memory=reader.Memory,Storage=reader.Storage,Times=[..reader.Times],Disk=reader.Disk,Values=[..reader.Values],History=reader.History.Select(h=>h.ToList()).ToArray()};
-            foreach(var update in updates)update();
-        }catch(Exception ex){Title="Legion Zone Lite  ·  采样失败："+ex.GetType().Name;}
+            foreach(var update in updates)update();Recover("采样失败");
+        }catch(Exception ex){Fault("采样失败："+ex.GetType().Name);}
         finally{busy=false;}
     }
 }

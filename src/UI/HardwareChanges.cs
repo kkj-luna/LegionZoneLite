@@ -8,7 +8,7 @@ internal sealed partial class MainWindow
         changing=true;IsEnabled=false;
         try{
             await Task.Run(()=>{lock(machine.Gate){try{change();}finally{machine.Refresh();}}});
-            Title="Legion Zone Lite  ·  "+prompt.Split('。')[0]+"（已回读）";
+            fault=null;Title=BaseTitle+"  ·  "+prompt.Split('。')[0]+"（已回读）";
         }catch(Exception e){Title="Legion Zone Lite  ·  操作未确认";MessageBox.Show(this,e.Message,"操作未确认",MessageBoxButton.OK,MessageBoxImage.Warning);}
         finally{IsEnabled=true;changing=false;PresentKeys();RequestKeys(allKeys);await Sample();}
     }

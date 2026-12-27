@@ -27,6 +27,11 @@ internal sealed partial class MainWindow
     static int? EventMode(int? raw)=>raw is 1 or 2 or 3 or Extreme or 255?raw:null;
     void RepaintMode(){foreach(var update in modeUpdates)update();}
     readonly List<Action> modeUpdates=[];
+    const string BaseTitle="Legion Zone Lite · R2";
+    string? fault;
+    // The title doubles as a status line. A failure stays only until the same channel succeeds again.
+    void Fault(string text){fault=text;Title=BaseTitle+"  ·  "+text;}
+    void Recover(string channel){if(fault!=null&&fault.StartsWith(channel,StringComparison.Ordinal)){fault=null;Title=BaseTitle;}}
     void ModeSignal(string name,long received,int? raw){
         if(received<newestModeEvent)return;
         newestModeEvent=received;
@@ -57,10 +62,10 @@ internal sealed partial class MainWindow
             }
             if(stopped||version!=newestModeEvent)return;
             bool hadPreview=previewMode.HasValue;
-            previewMode=null;PresentKeys();if(hadPreview)RepaintMode();
+            previewMode=null;PresentKeys();if(hadPreview)RepaintMode();Recover("模式回读失败");
         }catch(Exception ex){
             if(version==newestModeEvent){previewMode=null;RepaintMode();}
-            Title="Legion Zone Lite · 模式回读失败："+ex.GetType().Name;
+            Fault("模式回读失败："+ex.GetType().Name);
         }finally{
             modeReading=false;
             if(!stopped&&modeArrivals.Count>0&&!verifyMode.IsEnabled)verifyMode.Start();
@@ -150,8 +155,9 @@ internal sealed partial class MainWindow
                     lastEventRead[name]=$"事件到首次回读 {elapsed.TotalMilliseconds:F1} ms{result}";
                 }
                 if(!changing&&!stopped)PresentKeys();
+                Recover("状态读取失败");
             }
-        }catch(Exception ex){Title="Legion Zone Lite · 状态读取失败："+ex.GetType().Name;}
+        }catch(Exception ex){Fault("状态读取失败："+ex.GetType().Name);}
         finally{readingKeys=false;}
     }
     void PresentKeys(){
