@@ -7,7 +7,7 @@ internal sealed partial class MainWindow
 {
     async Task ShowDiagnostics(){
         var report=await Task.Run(()=>{lock(machine.Gate)return machine.Bios.Diagnostics();});
-        report+="\n实时同步 · 轻量版 R2\n"+SyncReport();
+        report+="\n实时同步 · 轻量版 R2\n"+SyncReport()+"\n\n后台读取错误\n"+Faults.Report();
         var text=new TextBox{Text=report,Background=this.panel,Foreground=ink,BorderBrush=edge,IsReadOnly=true,FontSize=15,Padding=new Thickness(12),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var copy=Btn("复制诊断结果",()=>{try{Clipboard.SetText(report);}catch(Exception){text.SelectAll();text.Focus();}});
         var panel=new DockPanel();DockPanel.SetDock(copy,Dock.Bottom);panel.Children.Add(copy);panel.Children.Add(text);

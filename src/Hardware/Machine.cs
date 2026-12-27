@@ -19,7 +19,7 @@ internal sealed class Machine : IDisposable
     public volatile Snapshot View=new("—","—","—","正在读取…","—",[],"正在检测设备…");
     static string Query(dynamic w,string cls,Func<dynamic,string> read){
         var list=new List<string>();
-        try{foreach(dynamic row in Rows((object)w,"SELECT * FROM "+cls))list.Add(read(row));}catch(Exception e){Console.Error.WriteLine(e);}
+        try{foreach(dynamic row in Rows((object)w,"SELECT * FROM "+cls))list.Add(read(row));}catch(Exception e){Faults.Add(cls,e);}
         return string.Join("、",list.Distinct());
     }
     public sealed record FanTable(string Name,(int Temp,int Rpm)[] Points,int Min,int Max,int Step,int UpStart,int UpEnd){
@@ -86,9 +86,9 @@ internal sealed class Machine : IDisposable
             FanTables.Sort((a,b)=>string.CompareOrdinal(a.Name,b.Name));
             if(design!=""||full!="")Details=Details with{Battery=string.Join("\n",new[]{batteryName,design!=""?"设计容量 "+design:"",full!=""?"满充容量 "+full:""}.Where(v=>v.Length>0))};
             if(design!=""||full!="")hardware+=$"\n电池  ·  设计容量 {design}    满充容量 {full}";
-        }catch(Exception e){hardware="设备详情不可用："+e.Message;Console.Error.WriteLine(e);}
+        }catch(Exception e){hardware="设备详情不可用："+e.Message;Faults.Add("设备清单",e);}
         status=!Target?"当前机型仅开放监控与 Windows 设置。":!Admin?"联想控制和部分传感器需要右键以管理员身份运行。":"未识别的硬件控制已禁用，可在「我的设备」查看接口诊断。";
-        try{if(Target)Bios.Discover();}catch(Exception e){status+="  固件检测："+e.Message;Console.Error.WriteLine(e);}
+        try{if(Target)Bios.Discover();}catch(Exception e){status+="  固件检测："+e.Message;Faults.Add("固件检测",e);}
     }
     // Only one sensor job may be in flight. A slow firmware getter must not
     // hold up the Windows/NVIDIA sample or a UI update.

@@ -45,7 +45,7 @@ internal sealed class MonitorData
                 engines[key] = engines.GetValueOrDefault(key)+Convert.ToDouble(row.Properties_.Item("UtilizationPercentage").Value);
             }
             return engines.Count==0 ? null : Math.Min(100,engines.Values.Max());
-        } catch(Exception e){Console.Error.WriteLine(e);wmi=null;return null;}
+        } catch(Exception e){Faults.Add("GPU 引擎占用",e);wmi=null;return null;}
     }
     public void Read()
     {

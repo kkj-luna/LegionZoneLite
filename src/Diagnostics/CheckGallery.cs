@@ -71,6 +71,9 @@ internal sealed partial class MainWindow
         // Long-term vs short-term power is judged on the merged values, not only on the keys being edited.
         var limits=new Dictionary<int,int>{[0x0102FF00]=80,[0x0101FF00]=90};
         if(!Firmware.Exceeds(new(){{0x0102FF00,100}},limits)||Firmware.Exceeds(new(){{0x0102FF00,85}},limits)||Firmware.Exceeds(new(){{0x0102FF00,95},{0x0101FF00,100}},limits)||Firmware.Exceeds(new(){{0x0102FF00,100}},new(){{0x0102FF00,80}}))throw new InvalidOperationException("长期功耗校验");
-        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案、内屏档位识别、标题栏提示与长期功耗校验检查通过（模拟数据）");
+        // Repeated identical failures are recorded once; a different one is appended.
+        Faults.Add("测试",new InvalidOperationException("first"));Faults.Add("测试",new InvalidOperationException("first"));Faults.Add("测试",new InvalidOperationException("second"));
+        if(Faults.Report().Split("first").Length!=2||Faults.Report().Split("second").Length!=2)throw new InvalidOperationException("后台错误记录");
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案、内屏档位识别、标题栏提示、长期功耗校验与后台错误记录检查通过（模拟数据）");
     }
 }
