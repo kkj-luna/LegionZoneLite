@@ -78,7 +78,7 @@ internal sealed class Machine : IDisposable
                     var rpm=((Array)r.Properties_.Item("FanTable_Data").Value).Cast<object>();
                     int Field(string key){try{return Convert.ToInt32(r.Properties_.Item(key).Value??-1);}catch{return -1;}}
                     int count=Field("FanTable_Len");
-                    var points=temp.Zip(rpm,(a,b)=>(Temp:Convert.ToInt32(a),Rpm:Convert.ToInt32(b))).Take(Math.Max(0,count)).ToArray();
+                    var points=temp.Zip(rpm,(a,b)=>(Temp:Convert.ToInt32(a),Rpm:Convert.ToInt32(b))).Take(count).ToArray();
                     if(!extreme&&sensor==1){CpuSensorTemps=points.Select(p=>p.Temp).ToArray();return "";}
                     if(count>=2&&count==Field("SensorTable_Len")&&points.Length==count&&points.All(p=>p.Temp is >=0 and <=125 && p.Rpm is >=0 and <=12000))
                         (extreme?ExtremeFans:FanTables).Add(new($"风扇 {Field("Fan_Id")}  ·  传感器 {sensor}",points,Field("CurrentFanMinSpeed"),Field("CurrentFanMaxSpeed"),Field("FanSpeedStep"),Field("StartOnlyUpwardAdjustNumber"),Field("EndOnlyUpwardAdjustNumber")));

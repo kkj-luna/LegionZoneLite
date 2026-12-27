@@ -13,6 +13,7 @@ internal sealed partial class MainWindow
     bool editing,dirty;
     string? original;
     string profileName="";
+    bool fanPreset;
     void SaveProfile(string name){
         if(name.Length==0 || (name.Length>14 && name!=original))throw new InvalidDataException("请填写 1–14 个字符的模式名称。");
         var profiles=ProfileStore.Load();
@@ -24,8 +25,8 @@ internal sealed partial class MainWindow
         if(fanDraft!=null)for(int i=0;i<fanDraft.Count;i++){
             int delta=fanDraft.Offset(i);if(delta!=0)profiles[name][-1000-i]=delta;
         }
-        // Without a usable fan table the offsets cannot be edited, so keep the stored ones.
-        else if(saved!=null)foreach(var (key,delta) in saved)if(key<0)profiles[name][key]=delta;
+        // Without a usable fan table the offsets cannot be edited, so keep the stored ones unless the preset was restored.
+        else if(saved!=null&&!fanPreset)foreach(var (key,delta) in saved)if(key<0)profiles[name][key]=delta;
         ProfileStore.Save(profiles);
     }
     void LoadProfile(string name){
@@ -34,10 +35,10 @@ internal sealed partial class MainWindow
         // Fan offsets are preview only. With no usable fan table, drop them instead of rejecting the CPU / GPU values.
         if(curve!=null)curve.Restore(edits);else foreach(int key in edits.Keys.Where(k=>k<0).ToArray())edits.Remove(key);
         if(edits.Count!=ranges.Count||edits.Any(k=>!ranges.TryGetValue(k.Key,out var r)||!r.Choices.Contains(k.Value)))throw new InvalidDataException("没有找到配置，或配置与当前固件不兼容。");
-        fanDraft=curve;
+        fanDraft=curve;fanPreset=false;
         foreach(var pair in edits)draft[pair.Key]=pair.Value;
     }
-    void Defaults(){fanDraft=NewCurve();foreach(var (id,r) in ranges)draft[id]=r.Default;}
+    void Defaults(){fanPreset=true;fanDraft=NewCurve();foreach(var (id,r) in ranges)draft[id]=r.Default;}
     bool Confirm(string msg)=>MessageBox.Show(this,msg,"我的自定义模式",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
     bool CanLeave()=>!changing&&(!dirty||Confirm("放弃尚未保存的修改？"));
     void Back(){editing=dirty=false;original=null;page=2;Render();}

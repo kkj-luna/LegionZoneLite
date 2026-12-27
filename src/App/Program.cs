@@ -11,7 +11,7 @@ internal static class Program
         if(args is ["--preview",var folder]){win.Preview(folder);return;}
         if(args is ["--preview-modes",var target]){win.PreviewModes(target);return;}
         // A WinExe has no console: an unhandled exception would otherwise end the process without a trace.
-        AppDomain.CurrentDomain.UnhandledException+=(_,e)=>ErrorLog.Write(e.ExceptionObject as Exception,false);
+        AppDomain.CurrentDomain.UnhandledException+=(_,e)=>ErrorLog.Write(e.ExceptionObject,false);
         TaskScheduler.UnobservedTaskException+=(_,e)=>{ErrorLog.Write(e.Exception,true);e.SetObserved();};
         app.DispatcherUnhandledException+=(_,e)=>{
             ErrorLog.Write(e.Exception,true);
