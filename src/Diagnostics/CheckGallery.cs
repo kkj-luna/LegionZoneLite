@@ -59,6 +59,7 @@ internal sealed partial class MainWindow
         File.Delete(AppSettings.ProfileFile);
         test.machine.Dispose();
         if(Firmware.Rows(new NullRows([null,"a",null,"b"]),"LENOVO_NONE").Count!=2||Firmware.Rows(new NullRows(null),"LENOVO_NONE").Count!=0||Firmware.Rows(new NullRows([]),"LENOVO_NONE").Count!=0)throw new InvalidOperationException("WMI 空行过滤");
-        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤与无风扇表方案检查通过（模拟数据）");
+        if(Panel.Pick([48,50,60,75,100,119,120,144,160])!=(60,160)||Panel.Pick([59,60,165])!=(60,165)||Panel.Pick([60,50])!=null||Panel.Pick([60])!=null)throw new InvalidOperationException("内屏档位识别");
+        Console.WriteLine("本地偏好、简约浅色与深色、暗黑电竞、首页入口、方案列表、同名方案、应用卡片、WMI 空行过滤、无风扇表方案与内屏档位识别检查通过（模拟数据）");
     }
 }

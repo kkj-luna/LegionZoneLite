@@ -50,8 +50,12 @@ internal static class Panel
             var mode=new Mode{Size=220};if(!EnumDisplaySettingsW(device,i,ref mode))break;
             if(mode.Width==cur.Width&&mode.Height==cur.Height&&mode.Bits==cur.Bits&&mode.Rotation==cur.Rotation&&mode.Flags==cur.Flags)rates.Add(mode.Hz);
         }
-        int low=rates.Where(v=>v is 59 or 60).DefaultIfEmpty().Max(),high=rates.Where(v=>v is 164 or 165).DefaultIfEmpty().Max();
-        return low>0&&high>0?new(device,cur.Width,cur.Height,cur.Hz,low,high):null;
+        return Pick(rates) is {} pair?new(device,cur.Width,cur.Height,cur.Hz,pair.Low,pair.High):null;
+    }
+    // Low is the 60 Hz class; high is the fastest mode the panel lists, whatever its exact rate.
+    internal static (int Low,int High)? Pick(IEnumerable<int> rates){
+        int low=rates.Where(v=>v is 59 or 60).DefaultIfEmpty().Max(),high=rates.Where(v=>v>=100).DefaultIfEmpty().Max();
+        return low>0&&high>0?(low,high):null;
     }
     public static string Switch(bool ac){
         var current=Inspect();if(current==null)return "内屏未就绪或处于复制模式，已跳过";
